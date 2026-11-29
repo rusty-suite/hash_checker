@@ -4,7 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 // =============================================================================
-// main.rs — Point d'entrée de Hash Checker
+// main.rs — Point d'entrée de Rusty HCheck
 //
 // Scénarios de lancement :
 //   1. Aucun argument : interface vide (dépôt de fichier).
@@ -23,6 +23,7 @@ mod gui; // Interface graphique (charte Rusty Suite, via rusty_kit)
 mod hasher; // Calcul des empreintes (MD5, SHA-1, SHA-2, CRC32)
 mod integration; // Menu contextuel (registre Windows, Nautilus, Dolphin, Thunar)
 mod language; // Packs de langue de l'application et messages traduits
+mod migrate; // Reprise des données après le renommage de l'application
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -30,6 +31,8 @@ use std::sync::Arc;
 use rusty_core::{instance, journal, lang, paths, settings, update};
 
 fn main() {
+    // Reprise des données de l'ancien nom (`hash_checker-data`) avant toute lecture du dossier.
+    migrate::migrate_legacy_data(gui::APP_ID);
     let data_dir = paths::data_dir(gui::APP_ID);
     let log_path = journal::init(gui::APP_ID, gui::VERSION, &data_dir);
     lang::install_local(language::PACKS, &data_dir, gui::VERSION);
@@ -49,7 +52,7 @@ fn main() {
         .filter(|p| p.is_file())
         .collect();
 
-    // Mode terminal dès qu'une option est présente (`hash_checker f.iso --hash …`), ou si
+    // Mode terminal dès qu'une option est présente (`rusty_hcheck f.iso --hash …`), ou si
     // les arguments ne sont pas des fichiers existants. Le clic droit ne passe que des
     // chemins : il ouvre toujours l'interface.
     let has_option = raw_args.iter().any(|a| a.starts_with('-'));
@@ -73,7 +76,7 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Hash Checker")
+            .with_title("Rusty HCheck")
             .with_inner_size([780.0, 560.0])
             .with_min_inner_size([560.0, 460.0])
             .with_drag_and_drop(true)
@@ -84,9 +87,9 @@ fn main() {
         ..Default::default()
     };
     if let Err(e) = eframe::run_native(
-        "Hash Checker",
+        "Rusty HCheck",
         options,
-        Box::new(move |cc| Ok(Box::new(gui::HashCheckerApp::new(cc, file_args, args_rx, data_dir, log_path, settings, rolled_back)))),
+        Box::new(move |cc| Ok(Box::new(gui::RustyHcheckApp::new(cc, file_args, args_rx, data_dir, log_path, settings, rolled_back)))),
     ) {
         log::error!("Impossible de démarrer l'interface : {e}");
     }

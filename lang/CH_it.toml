@@ -1,4 +1,4 @@
-# Hash Checker - Italiano (Svizzera)
+# Rusty HCheck - Italiano (Svizzera)
 lang_name = "Italiano (Svizzera)"
 
 [ui]
@@ -33,7 +33,7 @@ raw_error = "{text}"
 integration_windows = "Windows (Esplora file)"
 integration_unknown = "Integrazione sconosciuta."
 integration_unsupported = "Non disponibile su questo sistema."
-context_menu_label = "Verifica integrità (Hash Checker)"
+context_menu_label = "Verifica integrità (Rusty HCheck)"
 context_menu_description = "Verifica l'hash del file"
 nautilus_script_name = "Verifica hash"
 cli_about = "Verifica l'integrità di un file confrontando gli hash"
@@ -43,7 +43,7 @@ cli_arg_hash = "Valore di hash da confrontare manualmente (senza file di checksu
 cli_arg_algo = "Algoritmo: md5, sha1, sha256, sha512… Dedotto dalla lunghezza dell'hash se omesso."
 cli_arg_compute = "Mostra solo l'hash calcolato, senza confronto"
 cli_no_file = "Errore: devi specificare un file."
-cli_usage = "Uso: hash_checker <file> [opzioni]"
+cli_usage = "Uso: rusty_hcheck <file> [opzioni]"
 cli_file_not_found = "Errore: file non trovato: {path}"
 cli_computing_of = "Calcolo {algo} di: {path}"
 cli_compute_error = "Errore durante il calcolo: {error}"

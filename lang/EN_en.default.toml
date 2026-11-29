@@ -1,4 +1,4 @@
-# Hash Checker - English
+# Rusty HCheck - English
 lang_name = "English"
 
 [ui]
@@ -33,7 +33,7 @@ raw_error = "{text}"
 integration_windows = "Windows (Explorer)"
 integration_unknown = "Unknown integration."
 integration_unsupported = "Not available on this system."
-context_menu_label = "Verify integrity (Hash Checker)"
+context_menu_label = "Verify integrity (Rusty HCheck)"
 context_menu_description = "Verify the file hash"
 nautilus_script_name = "Verify hash"
 cli_about = "Verifies the integrity of a file by comparing hashes"
@@ -43,7 +43,7 @@ cli_arg_hash = "Hash value to compare manually (without checksum file)"
 cli_arg_algo = "Algorithm: md5, sha1, sha256, sha512… Deduced from the hash length if omitted."
 cli_arg_compute = "Only print the computed hash, without comparison"
 cli_no_file = "Error: you must specify a file."
-cli_usage = "Usage: hash_checker <file> [options]"
+cli_usage = "Usage: rusty_hcheck <file> [options]"
 cli_file_not_found = "Error: file not found: {path}"
 cli_computing_of = "Computing {algo} of: {path}"
 cli_compute_error = "Error while computing: {error}"
