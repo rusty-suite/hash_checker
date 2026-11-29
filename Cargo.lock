@@ -1590,7 +1590,7 @@ dependencies = [
 
 [[package]]
 name = "hash_checker"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "clap",
  "crc32fast",
@@ -3011,8 +3011,8 @@ checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
 
 [[package]]
 name = "rusty_core"
-version = "0.1.1"
-source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.1.1#5ecbbc8ae4840d673cabb94e737dc5b08c237087"
+version = "0.3.4"
+source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.3.4#ab45a744071929a53a42ff478486be2ea06d234f"
 dependencies = [
  "chrono",
  "dirs",
@@ -3028,15 +3028,15 @@ dependencies = [
 [[package]]
 name = "rusty_logo"
 version = "0.1.0"
-source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.1.1#5ecbbc8ae4840d673cabb94e737dc5b08c237087"
+source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.3.4#ab45a744071929a53a42ff478486be2ea06d234f"
 dependencies = [
  "egui",
 ]
 
 [[package]]
 name = "rusty_ui"
-version = "0.1.1"
-source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.1.1#5ecbbc8ae4840d673cabb94e737dc5b08c237087"
+version = "0.3.4"
+source = "git+https://github.com/rusty-suite/rusty_kit?tag=v0.3.4#ab45a744071929a53a42ff478486be2ea06d234f"
 dependencies = [
  "egui",
  "egui-phosphor",

@@ -8,6 +8,15 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.4.2] - 2026-11-29
+
+### Corrigé
+- Kit rusty_kit v0.3.4 : le champ chemin ne bloque plus la sélection des autres champs.
+
+### Modifié
+- Kit rusty_kit mis à jour en v0.3.4 :
+  en-tête, boutons Langue et Paramètres, et À propos (dans les Paramètres) selon la charte.
+
 ## [0.4.1] - 2026-11-28
 
 ### Corrigé
