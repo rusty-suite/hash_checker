@@ -8,6 +8,10 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Modifié
+- Kit rusty_kit mis à jour en v0.3.1 (même version que les applications de référence) :
+  en-tête, boutons Langue et Paramètres, et À propos (dans les Paramètres) selon la charte.
+
 ## [0.4.1] - 2026-11-28
 
 ### Corrigé
