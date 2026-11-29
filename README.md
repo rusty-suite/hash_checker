@@ -1,4 +1,4 @@
-# Hash Checker
+# Rusty HCheck
 
 A fast and ergonomic file integrity verifier built in Rust.
 Supports automatic checksum file detection, multiple hash algorithms, drag-and-drop, right-click shell integration on Windows and Linux, and a clean dual-mode interface: GUI and CLI.
@@ -12,7 +12,7 @@ Supports automatic checksum file detection, multiple hash algorithms, drag-and-d
 Launch without arguments to open the graphical interface.
 
 ```
-hash_checker.exe
+rusty_hcheck.exe
 ```
 
 - Drag and drop a file onto the window, or click to select one.
@@ -23,7 +23,7 @@ hash_checker.exe
 ### CLI mode
 
 ```
-hash_checker.exe <file> [options]
+rusty_hcheck.exe <file> [options]
 ```
 
 | Option | Description |
@@ -38,16 +38,16 @@ hash_checker.exe <file> [options]
 
 ```bash
 # Auto-detect checksum file in the same directory
-hash_checker.exe ubuntu-24.04.iso
+rusty_hcheck.exe ubuntu-24.04.iso
 
 # Provide checksum file manually
-hash_checker.exe ubuntu-24.04.iso --checksum SHA256SUMS
+rusty_hcheck.exe ubuntu-24.04.iso --checksum SHA256SUMS
 
 # Provide hash value directly (algorithm auto-detected from length)
-hash_checker.exe ubuntu-24.04.iso --hash a1b2c3d4...
+rusty_hcheck.exe ubuntu-24.04.iso --hash a1b2c3d4...
 
 # Just compute the SHA-256 hash
-hash_checker.exe ubuntu-24.04.iso --compute --algo sha256
+rusty_hcheck.exe ubuntu-24.04.iso --compute --algo sha256
 ```
 
 **Exit codes**
@@ -95,8 +95,8 @@ Pre-built binaries are available on the [Releases](../../releases) page.
 
 | Platform | File |
 |----------|------|
-| Windows x64 | `hash_checker-windows-x64.exe` |
-| Linux x64 | `hash_checker-linux-x64` |
+| Windows x64 | `rusty_hcheck.exe` |
+| Linux x64 | `rusty_hcheck-linux-x86_64` |
 
 ---
 
@@ -106,8 +106,8 @@ Pre-built binaries are available on the [Releases](../../releases) page.
 
 ```bash
 # Clone the repository
-git clone https://github.com/rusty-suite/hash_checker.git
-cd hash_checker
+git clone https://github.com/rusty-suite/rusty_hcheck.git
+cd rusty_hcheck
 
 # Debug build (development)
 cargo build

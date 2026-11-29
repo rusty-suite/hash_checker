@@ -1,10 +1,10 @@
 // =============================================================================
-// gui.rs — Interface graphique de Hash Checker (charte Rusty Suite)
+// gui.rs — Interface graphique de Rusty HCheck (charte Rusty Suite)
 //
 // Page « une tâche » de la charte : en-tête commun, contenu centré, barre d'état,
 // notifications. Thème, composants, logo animé, langues, réglages et mise à jour
 // viennent de rusty_kit (`rusty_ui` et `rusty_core`) : ce module n'assemble que le
-// contenu propre à Hash Checker.
+// contenu propre à Rusty HCheck.
 //
 // Deux modes :
 //   - fichier unique : dépôt d'un fichier, source du hash (automatique, fichier de
@@ -36,10 +36,10 @@ use crate::integration::{
 use crate::language::{Msg, PACKS};
 
 /// Identité de l'application (version et licence lues depuis Cargo.toml).
-pub const APP_ID: &str = "hash_checker";
+pub const APP_ID: &str = "rusty_hcheck";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const LICENSE: &str = env!("CARGO_PKG_LICENSE");
-const REPOSITORY: &str = "https://github.com/rusty-suite/hash_checker";
+const REPOSITORY: &str = "https://github.com/rusty-suite/rusty_hcheck";
 const AUTHORS: &str = "rusty-suite";
 
 /// Agent HTTP générique (jamais d'information personnelle).
@@ -230,7 +230,7 @@ fn file_name(p: &Path) -> String {
 // Application
 // =============================================================================
 
-pub struct HashCheckerApp {
+pub struct RustyHcheckApp {
     // Fichier unique
     target_file: Option<PathBuf>,
     /// Source du hash : 0 automatique, 1 fichier de contrôle, 2 hash saisi (slider 3 positions).
@@ -266,7 +266,7 @@ pub struct HashCheckerApp {
     integration_status: IntegrationStatus,
 }
 
-impl HashCheckerApp {
+impl RustyHcheckApp {
     /// Construit l'application. `files` : fichiers passés en argument (clic droit) ;
     /// `args_rx` : arguments des lancements suivants (instance unique) ;
     /// `rolled_back` : version restaurée après une mise à jour qui a échoué.
@@ -575,7 +575,7 @@ fn all_contains(list: &[PathBuf], p: &Path) -> bool {
 // Boucle principale
 // =============================================================================
 
-impl eframe::App for HashCheckerApp {
+impl eframe::App for RustyHcheckApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.zones.begin_frame(ctx);
         self.poll_background(ctx);
@@ -588,7 +588,7 @@ impl eframe::App for HashCheckerApp {
             }
         }
 
-        let info = ui::AppInfo { name: "Hash Checker".into(), description: self.ui("app_description"), version: VERSION.into() };
+        let info = ui::AppInfo { name: "Rusty HCheck".into(), description: self.ui("app_description"), version: VERSION.into() };
         let mut action = ui::app_header(ctx, &mut self.logo, &info, &self.lang.code());
         let languages = self.lang.tf("kit.languages_count", &[("count", &lang::STEMS.len().to_string())]);
         let update_version = self.update.as_ref().map(|r| r.version.clone());
@@ -631,7 +631,7 @@ impl eframe::App for HashCheckerApp {
 // Mode fichier unique
 // =============================================================================
 
-impl HashCheckerApp {
+impl RustyHcheckApp {
     fn show_single(&mut self, ui: &mut egui::Ui) {
         let now = ui.input(|i| i.time);
         let Some(target) = self.target_file.clone() else {
@@ -735,7 +735,7 @@ impl HashCheckerApp {
 // Mode plusieurs fichiers
 // =============================================================================
 
-impl HashCheckerApp {
+impl RustyHcheckApp {
     fn show_multi(&mut self, ui: &mut egui::Ui) {
         let phase = self.multi.as_ref().map(|m| m.phase);
         match phase {
@@ -935,7 +935,7 @@ impl HashCheckerApp {
 // Fenêtres : paramètres, langue, à propos, mise à jour
 // =============================================================================
 
-impl HashCheckerApp {
+impl RustyHcheckApp {
     fn show_windows(&mut self, ctx: &egui::Context) {
         self.settings_window(ctx);
 
@@ -949,7 +949,7 @@ impl HashCheckerApp {
             self.set_language(ctx, stem);
         }
 
-        let info = ui::AppInfo { name: "Hash Checker".into(), description: self.ui("app_description"), version: VERSION.into() };
+        let info = ui::AppInfo { name: "Rusty HCheck".into(), description: self.ui("app_description"), version: VERSION.into() };
         {
             let lang = &self.lang;
             ui::about_window(ctx, &mut self.show_about, &|k| lang.t(k), &info, LICENSE, REPOSITORY, AUTHORS);

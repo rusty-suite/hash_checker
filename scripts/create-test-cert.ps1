@@ -25,9 +25,9 @@ if (Test-Path $CertPath) {
 # Créer le certificat auto-signé
 $cert = New-SelfSignedCertificate `
     -Type CodeSigningCert `
-    -Subject "CN=Hash Checker (test), O=Rusty-Suite, C=CH" `
+    -Subject "CN=Rusty HCheck (test), O=Rusty-Suite, C=CH" `
     -KeyUsage DigitalSignature `
-    -FriendlyName "Hash Checker Code Signing (test)" `
+    -FriendlyName "Rusty HCheck Code Signing (test)" `
     -CertStoreLocation Cert:\CurrentUser\My `
     -HashAlgorithm SHA256 `
     -NotAfter (Get-Date).AddYears(3)

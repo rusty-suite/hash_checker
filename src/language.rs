@@ -1,5 +1,5 @@
 // =============================================================================
-// language.rs — Textes de Hash Checker
+// language.rs — Textes de Rusty HCheck
 //
 // Le chargement des langues (packs intégrés, fichiers locaux, mise à jour depuis
 // GitHub, repli sur l'anglais) est fourni par `rusty_core::lang` (charte Rusty
@@ -93,7 +93,7 @@ mod tests {
     use std::path::Path;
 
     fn english() -> Lang {
-        Lang::load(PACKS, &std::env::temp_dir().join("hash_checker_lang_test"), "EN_en")
+        Lang::load(PACKS, &std::env::temp_dir().join("rusty_hcheck_lang_test"), "EN_en")
     }
 
     /// Toutes les langues ont exactement les clés de l'anglais.
@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn msg_is_translated_with_arguments() {
-        let lang = Lang::load(PACKS, &std::env::temp_dir().join("hash_checker_lang_test"), "FR_fr");
+        let lang = Lang::load(PACKS, &std::env::temp_dir().join("rusty_hcheck_lang_test"), "FR_fr");
         let text = Msg::new("file_not_in_checksum").arg("file", "a.iso").text(&lang);
         assert!(text.contains("a.iso"), "{text}");
         assert_eq!(Msg::raw("boom").text(&lang), "boom");

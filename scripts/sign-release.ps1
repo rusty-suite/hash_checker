@@ -15,14 +15,14 @@ $ErrorActionPreference = "Stop"
 $root         = Split-Path $PSScriptRoot -Parent
 $back         = "$root\scripts"
 $CertPath     = "$env:USERPROFILE\.certificates\hash-checker-sign.pfx"
-$AppName      = "Hash Checker"
+$AppName      = "Rusty HCheck"
 $TimestampUrl = "http://timestamp.digicert.com"
 
 # Chemins possibles du binaire Linux (WSL, cross-compile GNU, cross-compile MUSL)
 $LinuxPaths = @(
-    "$root\target\release\hash_checker",
-    "$root\target\x86_64-unknown-linux-gnu\release\hash_checker",
-    "$root\target\x86_64-unknown-linux-musl\release\hash_checker"
+    "$root\target\release\rusty_hcheck",
+    "$root\target\x86_64-unknown-linux-gnu\release\rusty_hcheck",
+    "$root\target\x86_64-unknown-linux-musl\release\rusty_hcheck"
 )
 
 # ── Compilation release Windows ──────────────────────────────────────────────
@@ -32,7 +32,7 @@ Set-Location $root
 cargo build --release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$WinExe = "$root\target\release\hash_checker.exe"
+$WinExe = "$root\target\release\rusty_hcheck.exe"
 
 # ── Signature Windows (signtool + .pfx) ──────────────────────────────────────
 Write-Host ""

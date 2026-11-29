@@ -1,7 +1,7 @@
 // =============================================================================
 // integration.rs — Intégration menu contextuel du système d'exploitation
 //
-// Ce module permet d'ajouter ou retirer Hash Checker du menu clic droit
+// Ce module permet d'ajouter ou retirer Rusty HCheck du menu clic droit
 // de l'explorateur de fichiers, sur Windows et Linux.
 //
 // Chaque plateforme a sa propre méthode d'intégration :
@@ -56,7 +56,7 @@ impl IntegrationStatus {
 // Section Windows — Registre système
 //
 // L'intégration Windows fonctionne via le registre :
-//   HKCU\Software\Classes\*\shell\Hash Checker\
+//   HKCU\Software\Classes\*\shell\Rusty HCheck\
 //     (Default)         = texte affiché dans le menu clic droit
 //     Icon              = icône du programme (chemin,index)
 //     MultiSelectModel  = "Player" → une instance par fichier sélectionné
@@ -74,8 +74,10 @@ fn detect_windows() -> Option<bool> {
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     Some(
-        hkcu.open_subkey(r"Software\Classes\*\shell\Hash Checker")
-            .is_ok(), // true si la clé existe
+        hkcu.open_subkey(r"Software\Classes\*\shell\Rusty HCheck")
+            .is_ok() // true si la clé existe
+            // Ancienne entrée (avant le renommage) : considérée comme active aussi.
+            || hkcu.open_subkey(r"Software\Classes\*\shell\Hash Checker").is_ok(),
     )
 }
 
@@ -95,7 +97,7 @@ pub fn install_windows(exe_path: &str, label: &str) -> Result<(), String> {
 
     // Crée la clé principale (crée aussi les sous-clés manquantes automatiquement)
     let (shell_key, _) = hkcu
-        .create_subkey(r"Software\Classes\*\shell\Hash Checker")
+        .create_subkey(r"Software\Classes\*\shell\Rusty HCheck")
         .map_err(|e| e.to_string())?;
 
     // Texte affiché dans le menu contextuel de l'explorateur
@@ -135,8 +137,10 @@ pub fn uninstall_windows() -> Result<(), String> {
     use winreg::RegKey;
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    hkcu.delete_subkey_all(r"Software\Classes\*\shell\Hash Checker")
-        .map_err(|e| e.to_string())
+    // Ancienne entrée (avant le renommage) : supprimée aussi, erreur ignorée si absente.
+    let legacy = hkcu.delete_subkey_all(r"Software\Classes\*\shell\Hash Checker");
+    let current = hkcu.delete_subkey_all(r"Software\Classes\*\shell\Rusty HCheck");
+    current.or(legacy).map_err(|e| e.to_string())
 }
 
 #[cfg(not(windows))]
@@ -152,7 +156,7 @@ pub fn uninstall_windows() -> Result<(), String> {
 // Le nom du script devient le libellé du menu.
 //
 // Notre script bash reçoit les fichiers sélectionnés dans $@ et lance
-// une instance de hash_checker pour chacun (&  = en arrière-plan).
+// une instance de rusty_hcheck pour chacun (&  = en arrière-plan).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Chemin du script Nautilus à créer/supprimer
@@ -196,7 +200,7 @@ pub fn install_nautilus(exe_path: &str, name: &str) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
 
-    // Contenu du script bash : lance hash_checker pour chaque fichier sélectionné
+    // Contenu du script bash : lance rusty_hcheck pour chaque fichier sélectionné
     // $@ contient tous les fichiers passés par Nautilus au script
     let script = format!(
         "#!/bin/bash\nfor f in \"$@\"; do\n  \"{}\" \"$f\" &\ndone\n",
@@ -250,7 +254,7 @@ pub fn uninstall_nautilus() -> Result<(), String> {
 fn kde_service_path() -> std::path::PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
     std::path::PathBuf::from(home)
-        .join(".local/share/kio/servicemenus/hash_checker.desktop")
+        .join(".local/share/kio/servicemenus/rusty_hcheck.desktop")
 }
 
 /// Vérifie si le fichier de service KDE existe déjà
@@ -294,6 +298,11 @@ pub fn install_kde(_exe_path: &str, _label: &str) -> Result<(), String> {
 /// Supprime le fichier .desktop KDE
 #[cfg(unix)]
 pub fn uninstall_kde() -> Result<(), String> {
+    // Ancien fichier (avant le renommage) : retiré au passage, erreur ignorée.
+    let _ = std::fs::remove_file(
+        std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join(".local/share/kio/servicemenus/hash_checker.desktop"),
+    );
     let path = kde_service_path();
     if path.exists() {
         std::fs::remove_file(&path).map_err(|e| e.to_string())
@@ -334,7 +343,7 @@ fn detect_thunar() -> Option<bool> {
     }
     // Cherche notre marqueur unique dans le contenu XML
     let content = std::fs::read_to_string(&path).unwrap_or_default();
-    Some(content.contains("Hash Checker"))
+    Some(content.contains("Rusty HCheck") || content.contains("Hash Checker"))
 }
 
 #[cfg(not(unix))]
@@ -359,7 +368,7 @@ pub fn install_thunar(exe_path: &str, label: &str, description: &str) -> Result<
 
     if path.exists() {
         let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        if content.contains("Hash Checker") {
+        if content.contains("Rusty HCheck") {
             return Ok(()); // Déjà présent, rien à faire
         }
         // Insère notre bloc juste avant la balise fermante </actions>
@@ -391,8 +400,9 @@ pub fn uninstall_thunar() -> Result<(), String> {
         return Ok(()); // Fichier absent = déjà propre
     }
     let content = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    // Filtre ligne par ligne pour retirer le bloc contenant "Hash Checker"
-    let result = remove_xml_action(&content, "Hash Checker");
+    // Filtre ligne par ligne pour retirer le bloc contenant "Rusty HCheck"
+    // Retire aussi l'ancienne entrée « Hash Checker » (avant le renommage).
+    let result = remove_xml_action(&remove_xml_action(&content, "Hash Checker"), "Rusty HCheck");
     std::fs::write(&path, result).map_err(|e| e.to_string())
 }
 
@@ -426,11 +436,11 @@ fn remove_xml_action(xml: &str, marker: &str) -> String {
 }
 
 // -----------------------------------------------------------------------------
-// Retourne le chemin absolu de l'exécutable hash_checker en cours d'exécution.
+// Retourne le chemin absolu de l'exécutable rusty_hcheck en cours d'exécution.
 // Utilisé pour écrire le chemin correct dans le registre / les scripts.
 // -----------------------------------------------------------------------------
 pub fn current_exe_path() -> String {
     std::env::current_exe()
         .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_else(|_| "hash_checker".to_string())
+        .unwrap_or_else(|_| "rusty_hcheck".to_string())
 }
