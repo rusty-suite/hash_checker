@@ -1,6 +1,6 @@
 [package]
 name = "hash_checker"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
@@ -15,8 +15,8 @@ egui = "0.31"
 rfd = "0.15"
 
 # Charte Rusty Suite : thème, composants, langues, mise à jour (versions épinglées)
-rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.1" }
-rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.1" }
+rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.4" }
+rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.4" }
 log = "0.4"
 
 # Hashing
