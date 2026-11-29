@@ -97,8 +97,8 @@ fn main() {
 
 /// Icône de la fenêtre, intégrée au binaire.
 fn load_icon() -> eframe::egui::IconData {
-    let bytes = include_bytes!("../assets/hash-checker-logo.png");
-    let image = image::load_from_memory(bytes).expect("invalid embedded icon hash-checker-logo.png");
+    let bytes = include_bytes!("../assets/img/logo-app-256.png");
+    let image = image::load_from_memory(bytes).expect("invalid embedded icon logo-app-256.png");
     let rgba = image.to_rgba8();
     let (width, height) = image::GenericImageView::dimensions(&rgba);
     eframe::egui::IconData { rgba: rgba.into_raw(), width, height }
