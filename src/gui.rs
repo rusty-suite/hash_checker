@@ -22,7 +22,7 @@ use std::thread;
 use eframe::egui;
 use rusty_core::lang::{self, Lang};
 use rusty_core::settings::CommonSettings;
-use rusty_core::update::{self, Release};
+use rusty_core::update::{self, Release, UpdateStatus};
 use rusty_ui::rusty_logo::{Logo, LogoAnim};
 use rusty_ui::{self as ui, ActionButton, ActionLabels, ButtonKind, ChromeAction, Text, Tone};
 use serde::{Deserialize, Serialize};
@@ -246,6 +246,8 @@ pub struct RustyHcheckApp {
 
     // Commun (charte)
     logo: Logo,
+    /// Logo de 16 px de la vérification de plusieurs fichiers : garde son statut final 1 s (charte, 04).
+    task_logo: Logo,
     lang: Lang,
     data_dir: PathBuf,
     log_path: PathBuf,
@@ -260,7 +262,9 @@ pub struct RustyHcheckApp {
     net_rx: Option<Receiver<bool>>,
     lang_rx: Option<Receiver<Result<usize, String>>>,
     update: Option<Release>,
-    update_rx: Option<Receiver<Result<Option<Release>, String>>>,
+    update_rx: Option<Receiver<UpdateStatus>>,
+    /// Vrai quand la vérification en cours vient du bouton « Vérifier maintenant » (résultat à afficher).
+    manual_check: bool,
     install_rx: Option<Receiver<Result<(), String>>>,
     args_rx: Receiver<Vec<String>>,
     integration_status: IntegrationStatus,
@@ -297,6 +301,7 @@ impl RustyHcheckApp {
             multi: None,
             multi_action: ActionButton::default(),
             logo,
+            task_logo: Logo::new(LogoAnim::Orbit),
             lang,
             data_dir,
             log_path,
@@ -312,6 +317,7 @@ impl RustyHcheckApp {
             lang_rx: None,
             update: None,
             update_rx: None,
+            manual_check: false,
             install_rx: None,
             args_rx,
             integration_status: IntegrationStatus::detect(),
@@ -497,11 +503,7 @@ impl RustyHcheckApp {
                 });
                 self.lang_rx = Some(rx);
                 if self.settings.common.check_updates {
-                    let (tx, rx) = mpsc::channel();
-                    thread::spawn(move || {
-                        let _ = tx.send(update::check(APP_ID, APP_ID, VERSION, &user_agent()).map_err(|e| e.to_string()));
-                    });
-                    self.update_rx = Some(rx);
+                    self.start_update_check(false);
                 }
             }
         }
@@ -518,13 +520,31 @@ impl RustyHcheckApp {
         }
         if let Some(result) = self.update_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.update_rx = None;
+            let manual = std::mem::take(&mut self.manual_check);
             match result {
-                Ok(Some(release)) => {
+                UpdateStatus::Available(release) => {
                     log::info!("Mise à jour disponible : {}", release.version);
                     self.update = Some(release);
+                    // Vérification manuelle : ouvre directement le flux d'installation existant.
+                    if manual {
+                        self.show_update = true;
+                    }
                 }
-                Ok(None) => {}
-                Err(e) => log::warn!("Vérification des mises à jour impossible : {e}"),
+                UpdateStatus::UpToDate => {
+                    if manual {
+                        self.toasts.push(Tone::Success, self.kit("update_up_to_date"), "");
+                    }
+                }
+                // Message discret, jamais bloquant (charte 09).
+                UpdateStatus::RateLimited => {
+                    self.toasts.push(Tone::Warning, self.kit("update_rate_limited"), "");
+                }
+                UpdateStatus::Failed(e) => {
+                    log::warn!("Vérification des mises à jour impossible : {e}");
+                    if manual {
+                        self.toasts.push(Tone::Error, self.kit("update_failed"), e);
+                    }
+                }
             }
         }
         if let Some(result) = self.install_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
@@ -549,6 +569,26 @@ impl RustyHcheckApp {
             self.receive_files(incoming);
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
+    }
+
+    /// Lance la vérification en tâche de fond : automatique (au plus une fois par 24 h) ou manuelle
+    /// (ignore ce délai). Sans effet si une vérification est déjà en cours.
+    fn start_update_check(&mut self, manual: bool) {
+        if self.update_rx.is_some() {
+            return;
+        }
+        self.manual_check = manual;
+        let (dir, ua) = (self.data_dir.clone(), user_agent());
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let status = if manual {
+                update::check_now(&dir, APP_ID, APP_ID, VERSION, &ua)
+            } else {
+                update::check_throttled(&dir, APP_ID, APP_ID, VERSION, &ua)
+            };
+            let _ = tx.send(status);
+        });
+        self.update_rx = Some(rx);
     }
 
     fn start_install(&mut self) {
@@ -804,6 +844,7 @@ impl RustyHcheckApp {
 
     fn begin_multi(&mut self, now: f64) {
         self.logo.start(now);
+        self.task_logo.start(now);
         self.multi_action.start();
         self.start_multi_verification();
     }
@@ -867,14 +908,21 @@ impl RustyHcheckApp {
         let now = ui.input(|i| i.time);
         let done = self.multi.as_ref().map(|m| m.all_done()).unwrap_or(true);
         if done {
-            if let Some(m) = &mut self.multi {
-                m.phase = MultiPhase::Results;
+            if self.task_logo.status() == rusty_ui::rusty_logo::Status::Working {
+                let (_, _, ko, err, _) = self.multi.as_ref().map(|m| m.stats()).unwrap_or_default();
+                let ok = ko == 0 && err == 0;
+                self.multi_action.finish(ok, now);
+                self.logo.finish(ok, now);
+                self.task_logo.finish(ok, now);
             }
-            let (_, _, ko, err, _) = self.multi.as_ref().map(|m| m.stats()).unwrap_or_default();
-            let ok = ko == 0 && err == 0;
-            self.multi_action.finish(ok, now);
-            self.logo.finish(ok, now);
-            return;
+            // Le statut final (point vert / rouge) reste visible 1 s avant l'écran des résultats.
+            if !self.task_logo.showing(now) {
+                if let Some(m) = &mut self.multi {
+                    m.phase = MultiPhase::Results;
+                }
+                return;
+            }
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
         }
         let Some(multi) = &self.multi else { return };
         let active: Vec<&FileEntry> = multi.entries.iter().filter(|e| !matches!(*e.status.lock().unwrap(), EntryStatus::Skipped)).collect();
@@ -882,6 +930,9 @@ impl RustyHcheckApp {
         let total = active.len().max(1);
         ui.label(Text::Heading.rich(self.uif("verifying_title", &[("count", &active.len().to_string())])).color(ui::tokens::TEXT_PRIMARY));
         ui::progress_bar(ui, "multi_progress", finished as f32 / total as f32, &self.ui("computing"), &format!("{finished}/{total}"), &[]);
+        if self.task_logo.showing(now) {
+            rusty_ui::rusty_logo::ui::logo(ui, &mut self.task_logo, 16.0);
+        }
         ui::card(ui, |ui| {
             for entry in &multi.entries {
                 let status = entry.status.lock().unwrap().clone();
@@ -982,6 +1033,9 @@ impl RustyHcheckApp {
         let (general, check_label, ctx_title, ctx_help, algos_label) =
             (self.ui("general"), self.ui("check_updates"), self.ui("context_integration"), self.ui("context_integration_help"), self.ui("algorithms"));
         let (about_label, log_label) = (self.kit("about"), self.kit("open_log"));
+        let check_now_label = self.kit("update_check_now");
+        let checking = self.update_rx.is_some();
+        let mut check_now = false;
         let mut open_about = false;
         let mut open_log = false;
         ui::dialog(ctx, "settings", ui::icons::GEAR, &title, &mut open, |ui| {
@@ -990,6 +1044,10 @@ impl RustyHcheckApp {
                 let l = if check_updates { on.clone() } else { off.clone() };
                 ui::slider2(ui, &mut check_updates, &l);
             });
+            // Vérification manuelle : ignore le délai de 24 h.
+            if ui.add_enabled_ui(!checking, |ui| ui::button(ui, &check_now_label, ButtonKind::Secondary).clicked()).inner {
+                check_now = true;
+            }
             ui.add_space(ui::tokens::SPACE_2);
             ui.label(Text::Overline.rich(&ctx_title).color(ui::tokens::TEXT_MUTED));
             ui.label(Text::Caption.rich(&ctx_help).color(ui::tokens::TEXT_SECONDARY));
@@ -1016,6 +1074,9 @@ impl RustyHcheckApp {
             }
         });
         self.show_settings = open;
+        if check_now {
+            self.start_update_check(true);
+        }
         if check_updates != self.settings.common.check_updates {
             self.settings.common.check_updates = check_updates;
             self.save_settings();
