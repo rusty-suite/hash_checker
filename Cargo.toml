@@ -1,6 +1,6 @@
 [package]
 name = "rusty_hcheck"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
@@ -15,8 +15,8 @@ egui = "0.31"
 rfd = "0.15"
 
 # Charte Rusty Suite : thème, composants, langues, mise à jour (versions épinglées)
-rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.4" }
-rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.3.4" }
+rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.4.0" }
+rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.4.0" }
 log = "0.4"
 
 # Hashing
@@ -41,8 +41,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 winreg = "0.52"
 
 [build-dependencies]
-# Génère le .ico depuis le .png et l'intègre dans le .exe
-winres = "0.1"
+# Génère icon.ico depuis les PNG de assets/img et l'intègre dans le .exe
+winresource = "0.1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 ico = "0.3"
 
