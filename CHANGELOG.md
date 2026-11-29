@@ -8,6 +8,15 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.6.0] - 2026-11-29
+
+### Modifié
+- Kit Rusty Suite mis à jour en v0.5.0.
+- Vérification des mises à jour sans API GitHub, au plus une fois par 24 h, avec un bouton « Vérifier maintenant » dans les Paramètres.
+
+### Corrigé
+- Le statut final des chargements (vérification de plusieurs fichiers) reste visible 1 s avant l'écran des résultats.
+
 ## [0.5.1] - 2026-11-29
 
 ### Modifié
