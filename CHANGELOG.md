@@ -8,6 +8,14 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.5.0] - 2026-11-29
+
+### Modifié
+
+- Renommage de l'application : Hash Checker (`hash_checker`) devient **Rusty HCheck** (`rusty_hcheck`).
+- Nouveaux noms de fichiers de téléchargement : `rusty_hcheck.exe` (Windows) et `rusty_hcheck-linux-x86_64` (Linux) ; le dépôt devient `rusty-suite/rusty_hcheck` (les anciennes URL sont redirigées par GitHub).
+- Le dossier de données portable `hash_checker-data` est renommé automatiquement en `rusty_hcheck-data` au premier lancement : profils, réglages et langues sont conservés.
+
 ## [0.4.2] - 2026-11-29
 
 ### Corrigé

@@ -1,4 +1,4 @@
-# Hash Checker - Français (France)
+# Rusty HCheck - Français (France)
 lang_name = "Français (France)"
 
 [ui]
@@ -33,7 +33,7 @@ raw_error = "{text}"
 integration_windows = "Windows (Explorateur)"
 integration_unknown = "Intégration inconnue."
 integration_unsupported = "Non disponible sur ce système."
-context_menu_label = "Vérifier l'intégrité (Hash Checker)"
+context_menu_label = "Vérifier l'intégrité (Rusty HCheck)"
 context_menu_description = "Vérifier le hash du fichier"
 nautilus_script_name = "Vérifier le hash"
 cli_about = "Vérifie l'intégrité d'un fichier par comparaison de hash"
@@ -43,7 +43,7 @@ cli_arg_hash = "Valeur du hash à comparer manuellement (sans fichier checksum)"
 cli_arg_algo = "Algorithme : md5, sha1, sha256, sha512… Déduit de la longueur du hash si omis."
 cli_arg_compute = "Affiche uniquement le hash calculé, sans comparaison"
 cli_no_file = "Erreur : vous devez spécifier un fichier."
-cli_usage = "Usage : hash_checker <fichier> [options]"
+cli_usage = "Usage : rusty_hcheck <fichier> [options]"
 cli_file_not_found = "Erreur : fichier introuvable : {path}"
 cli_computing_of = "Calcul {algo} de : {path}"
 cli_compute_error = "Erreur lors du calcul : {error}"

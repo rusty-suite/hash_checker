@@ -1589,31 +1589,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hash_checker"
-version = "0.4.2"
-dependencies = [
- "clap",
- "crc32fast",
- "eframe",
- "egui",
- "hex",
- "ico",
- "image",
- "log",
- "md5",
- "rfd",
- "rusty_core",
- "rusty_ui",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "toml 0.8.23",
- "winreg",
- "winres",
-]
-
-[[package]]
 name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3023,6 +2998,31 @@ dependencies = [
  "sys-locale",
  "toml 0.8.23",
  "ureq",
+]
+
+[[package]]
+name = "rusty_hcheck"
+version = "0.5.0"
+dependencies = [
+ "clap",
+ "crc32fast",
+ "eframe",
+ "egui",
+ "hex",
+ "ico",
+ "image",
+ "log",
+ "md5",
+ "rfd",
+ "rusty_core",
+ "rusty_ui",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "toml 0.8.23",
+ "winreg",
+ "winres",
 ]
 
 [[package]]

@@ -39,7 +39,7 @@ use crate::language::Texts;
 // -----------------------------------------------------------------------------
 #[derive(Parser, Debug)]
 #[command(
-    name = "hash_checker",
+    name = "rusty_hcheck",
     version,
     about = "Verifies the integrity of a file by comparing hashes"
 )]
