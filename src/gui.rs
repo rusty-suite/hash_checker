@@ -596,9 +596,11 @@ impl RustyHcheckApp {
         let (dir, ua) = (self.data_dir.clone(), user_agent());
         let (tx, rx) = mpsc::channel();
         let checksum_text = self.kit("update_checksum");
+        let unsigned_text = self.kit("update_unsigned");
         thread::spawn(move || {
             let result = update::install(&release, VERSION, &dir, &ua).map_err(|e| match e {
                 update::UpdateError::Checksum => checksum_text,
+                update::UpdateError::Unsigned => unsigned_text,
                 other => other.to_string(),
             });
             let _ = tx.send(result);
