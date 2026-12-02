@@ -8,6 +8,8 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-02
+
 ### Ajouté
 - Fichier d'empreintes mal nommé détecté par son contenu : dans le dossier du fichier à vérifier, les fichiers .txt ou sans extension (souvent téléchargés à côté) dont le contenu est une liste d'empreintes sont proposés ; celui qui nomme le fichier passe en premier.
 - Fichier d'empreinte d'une seule valeur (sans nom de fichier) reconnu.
