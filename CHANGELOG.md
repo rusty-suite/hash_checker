@@ -8,6 +8,17 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Ajouté
+- Fichier d'empreintes mal nommé détecté par son contenu : dans le dossier du fichier à vérifier, les fichiers .txt ou sans extension (souvent téléchargés à côté) dont le contenu est une liste d'empreintes sont proposés ; celui qui nomme le fichier passe en premier.
+- Fichier d'empreinte d'une seule valeur (sans nom de fichier) reconnu.
+
+### Modifié
+- Kit de la suite v0.9.0 : une mise à jour non signée par Rusty Suite est refusée.
+- Tests : 6 nouveaux tests de détection et de lecture des fichiers d'empreintes.
+
+### Corrigé
+- Algorithme d'un fichier sans extension (`SHA256SUMS`, `MD5SUMS`…) : il est de nouveau déduit de son nom.
+
 ## [0.6.4] - 2026-12-01
 
 ### Modifié
