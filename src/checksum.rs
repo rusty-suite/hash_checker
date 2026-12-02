@@ -70,6 +70,9 @@ const KNOWN_FILENAMES: &[&str] = &[
 //   1. <nom_complet_du_fichier>.<algo>  →  ubuntu-24.04.iso.sha256
 //   2. <nom_sans_extension>.<algo>      →  ubuntu-24.04.sha256
 //   3. Noms génériques connus           →  SHA256SUMS, checksums.txt, etc.
+//   4. Contenu des fichiers voisins     →  « hash.txt », « download_infos »… : fichier
+//      .txt ou sans extension (souvent téléchargé à côté, mal nommé) dont le contenu est
+//      une liste d'empreintes (voir `scan_for_checksum_content`)
 //
 // S'arrête à la première correspondance trouvée.
 // Retourne None si aucun fichier checksum n'est détecté.
@@ -112,7 +115,59 @@ pub fn find_checksum_file(target: &Path) -> Option<PathBuf> {
         }
     }
 
-    None // Aucun fichier checksum trouvé
+    // Priorité 4 : fichiers voisins dont le contenu ressemble à une liste d'empreintes.
+    scan_for_checksum_content(dir, target)
+}
+
+// Extensions des fichiers voisins lus à la priorité 4 (en plus des fichiers sans extension).
+const CONTENT_EXTENSIONS: &[&str] = &["txt", "sum", "sums", "hash", "hashes", "checksum", "checksums", "digest", "digests"];
+
+// Taille maximale d'un fichier voisin lu à la priorité 4 : une liste d'empreintes est petite.
+const CONTENT_MAX_BYTES: u64 = 1024 * 1024;
+
+// Longueurs d'empreinte acceptées à la priorité 4 (MD5, SHA-1, SHA-224, SHA-256,
+// SHA-384, SHA-512) : un simple nombre hexadécimal court (CRC32) ne suffit pas pour
+// prendre un fichier quelconque pour une liste d'empreintes.
+const DIGEST_LENGTHS: &[usize] = &[32, 40, 56, 64, 96, 128];
+
+// -----------------------------------------------------------------------------
+// Cherche, parmi les fichiers voisins (.txt ou sans extension, 1 Mo au plus), celui dont
+// le contenu est une liste d'empreintes. Préférence :
+//   1. une ligne nomme le fichier cible ;
+//   2. sinon, une seule empreinte dans le fichier (fichier dédié à un seul fichier).
+// À égalité, le fichier modifié le plus récemment (le dernier téléchargé).
+// -----------------------------------------------------------------------------
+pub fn scan_for_checksum_content(dir: &Path, target: &Path) -> Option<PathBuf> {
+    let target_name = target.file_name()?.to_string_lossy().to_lowercase();
+    let mut best: Option<(u8, std::time::SystemTime, PathBuf)> = None;
+    for entry in fs::read_dir(dir).ok()?.flatten() {
+        let path = entry.path();
+        let Ok(meta) = entry.metadata() else { continue };
+        if !meta.is_file() || meta.len() > CONTENT_MAX_BYTES || meta.len() == 0 || path == target {
+            continue;
+        }
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+        if !ext.as_deref().map_or(true, |e| CONTENT_EXTENSIONS.contains(&e)) {
+            continue;
+        }
+        let Ok(content) = fs::read_to_string(&path) else { continue }; // binaire : ignoré
+        let entries: Vec<ChecksumEntry> = content
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| parse_line(l, None))
+            .filter(|e| DIGEST_LENGTHS.contains(&e.hash.len()))
+            .collect();
+        let names_target = entries.iter().any(|e| {
+            Path::new(&e.filename).file_name().map(|n| n.to_string_lossy().to_lowercase()) == Some(target_name.clone())
+        });
+        let score = if names_target { 2 } else if entries.len() == 1 { 1 } else { continue };
+        let modified = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+        if best.as_ref().map_or(true, |(s, m, _)| (score, modified) > (*s, *m)) {
+            best = Some((score, modified, path));
+        }
+    }
+    best.map(|(_, _, p)| p)
 }
 
 // -----------------------------------------------------------------------------
@@ -124,7 +179,9 @@ pub fn find_checksum_file(target: &Path) -> Option<PathBuf> {
 //   "checksums.txt"   → None (impossible à deviner depuis le nom seul)
 // -----------------------------------------------------------------------------
 pub fn detect_algorithm_from_file(path: &Path) -> Option<Algorithm> {
-    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    // Pas d'extension (« SHA256SUMS ») : on passe directement à la lecture du nom.
+    // (Auparavant, `?` sur l'extension arrêtait la fonction avant ce test.)
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     match ext.as_str() {
         "md5"    => Some(Algorithm::Md5),
         "sha1"   => Some(Algorithm::Sha1),
@@ -194,6 +251,16 @@ pub fn parse_checksum_file(path: &Path) -> Result<Vec<ChecksumEntry>, Msg> {
 // Retourne None si la ligne ne correspond à aucun format connu.
 // -----------------------------------------------------------------------------
 fn parse_line(line: &str, algo_hint: Option<Algorithm>) -> Option<ChecksumEntry> {
+    // ── Format 0 : empreinte seule sur la ligne (fichier « app.exe.sha256 » d'une
+    //    seule valeur) ; elle vaut pour le fichier cible (une seule entrée). ────────
+    if is_valid_hex(line) && DIGEST_LENGTHS.contains(&line.len()) {
+        return Some(ChecksumEntry {
+            hash: line.to_lowercase(),
+            filename: String::new(),
+            algorithm: algo_hint.or_else(|| Algorithm::from_hash_len(line)),
+        });
+    }
+
     // ── Format 1 : "<hash>  <fichier>" ────────────────────────────────────────
     let parts: Vec<&str> = line.splitn(2, ' ').collect();
     if parts.len() == 2 {
@@ -270,4 +337,82 @@ fn is_valid_hex(s: &str) -> bool {
     !s.is_empty()
         && s.len() >= 8
         && s.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SHA256: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+    fn dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("hcheck_{}_{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn parses_standard_alternative_and_lone_hash_lines() {
+        let e = parse_line(&format!("{SHA256}  setup.exe"), None).unwrap();
+        assert_eq!((e.filename.as_str(), e.algorithm), ("setup.exe", Some(Algorithm::Sha256)));
+        assert_eq!(parse_line(&format!("{SHA256} *setup.exe"), None).unwrap().filename, "setup.exe");
+        assert_eq!(parse_line(&format!("setup.exe:{}", SHA256.to_uppercase()), None).unwrap().hash, SHA256);
+        let lone = parse_line(SHA256, None).unwrap();
+        assert!(lone.filename.is_empty() && lone.algorithm == Some(Algorithm::Sha256));
+        assert!(parse_line("Bonjour, ceci est un texte", None).is_none());
+    }
+
+    #[test]
+    fn known_names_come_first() {
+        let d = dir("known");
+        let target = d.join("app.exe");
+        fs::write(&target, b"x").unwrap();
+        fs::write(d.join("SHA256SUMS"), format!("{SHA256}  app.exe\n")).unwrap();
+        fs::write(d.join("app.exe.sha256"), SHA256).unwrap();
+        assert_eq!(find_checksum_file(&target), Some(d.join("app.exe.sha256")));
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn badly_named_neighbour_is_found_by_its_content() {
+        let d = dir("content");
+        let target = d.join("rusty_seal.exe");
+        fs::write(&target, b"x").unwrap();
+        fs::write(d.join("notes.txt"), "Merci pour le téléchargement !\n").unwrap();
+        fs::write(d.join("liste-autre.txt"), format!("{SHA256}  autre.zip\n{SHA256}  encore.zip\n")).unwrap();
+        fs::write(d.join("download_infos"), format!("# empreintes\n{SHA256}  rusty_seal.exe\n{SHA256}  rusty_seal-linux\n")).unwrap();
+        fs::write(d.join("image.png"), format!("{SHA256}  rusty_seal.exe")).unwrap();
+        assert_eq!(find_checksum_file(&target), Some(d.join("download_infos")));
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn single_hash_file_is_used_when_no_file_names_the_target() {
+        let d = dir("single");
+        let target = d.join("outil.zip");
+        fs::write(&target, b"x").unwrap();
+        fs::write(d.join("empreinte.txt"), format!("{SHA256}\n")).unwrap();
+        assert_eq!(find_checksum_file(&target), Some(d.join("empreinte.txt")));
+        let entries = parse_checksum_file(&d.join("empreinte.txt")).unwrap();
+        assert_eq!(find_entry_for_file(&entries, &target).unwrap().hash, SHA256);
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn nothing_found_in_an_unrelated_folder() {
+        let d = dir("none");
+        let target = d.join("a.bin");
+        fs::write(&target, b"x").unwrap();
+        fs::write(d.join("readme.txt"), "texte sans empreinte\ncafe1234\n").unwrap();
+        assert_eq!(find_checksum_file(&target), None);
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn algorithm_is_read_from_the_file_name() {
+        assert_eq!(detect_algorithm_from_file(Path::new("x.sha512")), Some(Algorithm::Sha512));
+        assert_eq!(detect_algorithm_from_file(Path::new("MD5SUMS")), Some(Algorithm::Md5));
+        assert_eq!(detect_algorithm_from_file(Path::new("checksums.txt")), None);
+    }
 }
