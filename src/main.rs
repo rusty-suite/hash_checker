@@ -76,6 +76,8 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
+            // Linux (Wayland) : identifiant = nom du lanceur du paquet (.desktop), pour que le dock et la barre des tâches affichent le logo du programme.
+            .with_app_id("rusty_hcheck")
             .with_title("Rusty HCheck")
             .with_inner_size([780.0, 560.0])
             .with_min_inner_size([560.0, 460.0])
